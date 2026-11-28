@@ -1,7 +1,11 @@
-app = "goodlife-gateway-fabric"
+app = "goodlife-gateway-fabric-vmbi4w"
 primary_region = "atl"
 
 [build]
+
+[env]
+  PORT = "8080"
+  PYTHONUNBUFFERED = "1"
 
 [http_service]
   internal_port = 8080
@@ -10,3 +14,15 @@ primary_region = "atl"
   auto_start_machines = true
   min_machines_running = 1
   processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1
