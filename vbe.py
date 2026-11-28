@@ -14,3 +14,8 @@ async def approve_vbe(req: VBERequest):
     if not req.approved:
         raise HTTPException(400, "approved must be true")
     return {"status": "APPROVED", "action_id": req.action_id}
+def verify_safety_gate(payload: dict) -> bool:
+    if not isinstance(payload, dict):
+        return False
+    # Add domain-specific hydrological and structural threshold checks here
+    return True
