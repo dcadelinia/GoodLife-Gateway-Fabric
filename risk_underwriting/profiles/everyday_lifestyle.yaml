@@ -1,0 +1,55 @@
+profile_id: everyday_lifestyle
+description: Hyper-local household, pet/family safety, gig-driver route, and outdoor lifestyle alerts
+default_risk_ceiling: 0.68
+
+base_metrics:
+  wet_bulb_globe_temp_f:
+    max_reference: 95.0
+    weight: 0.35
+  soil_saturation_pct:
+    max_reference: 100.0
+    weight: 0.35
+
+impact_rules:
+  - code: HOUSEHOLD_SEPTIC_WELL_SATURATION
+    applies_to: [homeowner_household, rural_well_septic]
+    issue: Ground soil saturation and water-table levels are near capacity, risking septic drainfield backup or well runoff
+    severity_weight: 0.24
+    recommended_action: Space out heavy laundry/dishwasher loads for 24 hours and inspect crawlspace/sump drainage
+    conditions:
+      - field: soil_saturation_pct
+        op: ">"
+        value: 86.0
+      - field: rainfall_24h_inches
+        op: ">"
+        value: 2.0
+
+  - code: PAWS_AND_YOUTH_HEAT_RADIATION
+    applies_to: [family_pets_sports, outdoor_fitness]
+    issue: High wet-bulb heat index makes asphalt/turf unsafe for dog paws and outdoor youth practice
+    severity_weight: 0.22
+    recommended_action: Shift walks and outdoor workouts before 10 AM or after 7 PM; stick to shaded grass
+    conditions:
+      - field: wet_bulb_globe_temp_f
+        op: ">="
+        value: 84.0
+
+  - code: GIG_DRIVER_RUNOFF_AND_CULVERT_ALERT
+    applies_to: [gig_driver_commuter]
+    issue: Low-lying road grade combined with recent rain and neighbor reports indicates hidden hydroplaning or clay runoff
+    severity_weight: 0.25
+    recommended_action: Avoid unlit low-water crossings and allow extra braking distance on rural/corridor shoulders
+    conditions:
+      - field: clay_runoff_slick_detected
+        op: "=="
+        value: true
+
+  - code: RIVER_KAYAK_AND_SHORELINE_SURGE
+    applies_to: [fishing_boating_outdoors]
+    issue: Rising river stage creates fast undercurrents and floating timber hazards for small watercraft and bank fishing
+    severity_weight: 0.26
+    recommended_action: Wear PFDs, avoid narrow creek tributaries, and verify ramp conditions before launching
+    conditions:
+      - field: flint_river_stage_ft
+        op: ">="
+        value:18.0
