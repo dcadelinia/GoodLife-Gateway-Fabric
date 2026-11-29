@@ -1,0 +1,42 @@
+profile_id: live_events_ag
+description: Arena footing, livestock heat-stress, and spectator egress safety for Rodeos & Venues
+default_risk_ceiling: 0.72
+
+base_metrics:
+  wet_bulb_globe_temp_f:
+    max_reference: 95.0
+    weight: 0.40
+  soil_saturation_pct:
+    max_reference: 100.0
+    weight: 0.30
+
+impact_rules:
+  - code: RODEO_ARENA_FOOTING_HAZARD
+    applies_to: [rodeo, equestrian_venue, fairground]
+    issue: Sub-surface clay/soil saturation compromises livestock traction and rider safety
+    severity_weight: 0.28
+    recommended_action: Trigger arena drainage remediation or delay timed rough-stock/roping events
+    conditions:
+      - field: soil_saturation_pct
+        op: ">"
+        value: 82.0
+
+  - code: LIVESTOCK_HEAT_STRESS_THRESHOLD
+    applies_to: [rodeo, livestock_show, ag_expo]
+    issue: Wet-bulb heat index exceeds safe livestock and spectator exertion threshold
+    severity_weight: 0.24
+    recommended_action: Enforce mandatory misting/hydration intervals and reschedule afternoon heats
+    conditions:
+      - field: wet_bulb_globe_temp_f
+        op: ">="
+        value: 86.0
+
+  - code: VENUE_EGRESS_BOTTLENECK
+    applies_to: [all]
+    issue: Adjacent corridor flooding or traffic saturation blocks emergency EMS access lanes
+    severity_weight: 0.22
+    recommended_action: Activate secondary emergency corridor routing before opening venue gates
+    conditions:
+      - field: emergency_lane_clearance_pct
+        op: "<"
+        value: 80.0
