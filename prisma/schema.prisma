@@ -1,0 +1,14 @@
+model RiskAssessmentRecord {
+  id                  String   @id @default(cuid())
+  assetId             String
+  modality            String   // "auto" | "marine" | "aviation"
+  baseHazardScore     Float
+  compositeRiskScore  Float
+  gateStatus          String   // "CLEAR" | "HOLD_REVIEW"
+  secondaryImpacts    Json     // Stores array of cascading impact objects
+  spatialSnapshot     Json?    // Optional EarthTwin™ LiDAR/hydrology snapshot
+  createdAt           DateTime @default(now())
+
+  @@index([assetId])
+  @@index([modality, gateStatus])
+}
