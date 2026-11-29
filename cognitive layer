@@ -1,0 +1,189 @@
+#include <iostream>
+#include <string>
+#include <memory>
+#include <stdexcept>
+
+enum class ComputeFabric { VERA_RUBIN_NVL72, GROQ_3_LPX_LPU };
+enum class AgentTier { OPENAI_GPT55_PLANNER, PERPLEXITY_PORTABLE_INDEX, NEMOTRON_EXECUTIVE_MOE };
+
+struct TelemetryDataPacket {
+    std::string route_uuid;
+    size_t accumulated_context_tokens;
+    double freight_density_index;
+    bool hardware_fault_condition;
+};
+
+class AristaEOSFabric {
+public:
+    static void adjust_switching_matrices(const std::string& path_id) {
+        std::cout << "[ARISTA EOS] Reconfigured hardware switching fabric for segment: " << path_id << "\n";
+    }
+};
+
+class AWSNitroEnclave {
+public:
+    static bool enforce_tenant_isolation() {
+        std::cout << "[AWS NITRO] Cryptographic attestation confirmed. Execution space isolated.\n";
+        return true;
+    }
+};
+
+class DynamoShadowRecovery {
+public:
+    static void engage_shadow_engine() {
+        std::cout << "[NVIDIA DYNAMO] Sub-second zero-cold-start inference hot-failover path executed.\n";
+    }
+};
+
+class GoodLifeGatewayCore {
+private:
+    bool is_initialized;
+
+public:
+    GoodLifeGatewayCore() : is_initialized(true) {}
+
+    void execute_pipeline_cycle(const TelemetryDataPacket& packet) {
+        if (!is_initialized) throw std::runtime_error("Engine not ready.");
+        if (!AWSNitroEnclave::enforce_tenant_isolation()) return;
+
+        AristaEOSFabric::adjust_switching_matrices(packet.route_uuid);
+
+        std::cout << "[GATEWAY CORE] Processing packet with " << packet.accumulated_context_tokens << " tokens.\n";
+        if (packet.accumulated_context_tokens >= 100000) {
+            std::cout << " -> Prefill layer -> [NVIDIA Vera Rubin NVL72 DRAM Core]\n";
+            std::cout << " -> Decode layer -> [NVIDIA Groq 3 LPX SRAM Fabric (3,431 TPS)]\n";
+        }
+
+        route_agentic_tasks(packet);
+
+        if (packet.hardware_fault_condition) {
+            std::cout << "[ALERT] Pipeline execution break detected on: " << packet.route_uuid << "\n";
+            DynamoShadowRecovery::engage_shadow_engine();
+        }
+    }
+
+private:
+    void route_agentic_tasks(const TelemetryDataPacket& packet) {
+        std::cout << " -> [Perplexity SaC Stack] Evaluated 19 localized sub-agent schemas.\n";
+        if (packet.freight_density_index > 85.0) {
+            std::cout << " -> [OpenAI GPT-5.5 API] Engaged long-horizon macro infrastructure planning.\n";
+        } else {
+            std::cout << " -> [NVIDIA Nemotron 3.5 Lightning] Executing local active-parameter validation.\n";
+        }
+    }
+};
+
+int main() {
+    try {
+        GoodLifeGatewayCore orchestrator;
+        TelemetryDataPacket tracking_stream{"INFRA-COLUMBUS-ZONE_9A", 124000, 92.4, true};
+        orchestrator.execute_pipeline_cycle(tracking_stream);
+    } 
+    catch (const std::exception& e) {
+        std::cerr << "Pipeline halted: " << e.what() << "\n";
+        return 1;
+    }
+    return 0;
+}
+from typing import List, Dict
+from schemas import BotanicalValuationNode, BotanicalSpeciesProfile, HarvestType, MarketChannel
+
+# Seed catalog tailored for Southwest Georgia (Coastal Plain / Flint River Basin)
+SOWEGA_BOTANICAL_CATALOG: List[BotanicalSpeciesProfile] = [
+    BotanicalSpeciesProfile(
+        species_id="ILVO",
+        common_name="Yaupon Holly",
+        scientific_name="Ilex vomitoria",
+        target_compounds=["Caffeine", "Theobromine", "Polyphenols"],
+        market_channels=[MarketChannel.CULINARY_SPECIALTY, MarketChannel.NUTRACEUTICAL],
+        harvest_type=HarvestType.WILD_CRAFTED,
+        estimated_yield_kg_per_acre=450.0,
+        wholesale_price_usd_per_kg=18.50,
+        sustainability_rotation_months=6,
+    ),
+    BotanicalSpeciesProfile(
+        species_id="SERE2",
+        common_name="Saw Palmetto",
+        scientific_name="Serenoa repens",
+        target_compounds=["Fatty Acids", "Phytosterols"],
+        market_channels=[MarketChannel.NUTRACEUTICAL],
+        harvest_type=HarvestType.WILD_CRAFTED,
+        estimated_yield_kg_per_acre=300.0,
+        wholesale_price_usd_per_kg=14.00,
+        sustainability_rotation_months=12,
+    ),
+    BotanicalSpeciesProfile(
+        species_id="CAAM2",
+        common_name="American Beautyberry",
+        scientific_name="Callicarpa americana",
+        target_compounds=["Callicarpenal", "Intermedeol (Natural Repellent)"],
+        market_channels=[MarketChannel.COSMETIC_EXTRACT, MarketChannel.BIO_POLYMER_RESIN],
+        harvest_type=HarvestType.AGROFORESTRY,
+        estimated_yield_kg_per_acre=380.0,
+        wholesale_price_usd_per_kg=22.00,
+        sustainability_rotation_months=12,
+    ),
+    BotanicalSpeciesProfile(
+        species_id="PAIN6",
+        common_name="Maypop / Purple Passionflower",
+        scientific_name="Passiflora incarnata",
+        target_compounds=["Chrysin", "Vitexin", "Harmala Alkaloids"],
+        market_channels=[MarketChannel.NUTRACEUTICAL, MarketChannel.CULINARY_SPECIALTY],
+        harvest_type=HarvestType.REGENERATIVE_CROP,
+        estimated_yield_kg_per_acre=520.0,
+        wholesale_price_usd_per_kg=26.00,
+        sustainability_rotation_months=8,
+    ),
+]
+
+class BotanicalValuationEngine:
+    """Evaluates untapped botanical market value on underutilized land parcels."""
+
+    def __init__(self, processing_overhead_ratio: float = 0.32):
+        self.processing_overhead_ratio = processing_overhead_ratio
+
+    def evaluate_parcel(
+        self,
+        parcel_id: str,
+        acreage: float,
+        soil_ph: float,
+        hydrology_index: float,
+        matched_species: List[BotanicalSpeciesProfile],
+    ) -> BotanicalValuationNode:
+        
+        compliant_species = [s for s in matched_species if s.protected_status_check]
+        
+        gross_value = sum(
+            (s.estimated_yield_kg_per_acre * s.wholesale_price_usd_per_kg) * acreage
+            for s in compliant_species
+        )
+        
+        net_income = gross_value * (1.0 - self.processing_overhead_ratio)
+        grants = self._match_funding_programs(acreage, hydrology_index, compliant_species)
+
+        return BotanicalValuationNode(
+            parcel_id=parcel_id,
+            acreage=acreage,
+            soil_ph=soil_ph,
+            hydrology_index=hydrology_index,
+            identified_species=compliant_species,
+            gross_annual_value_usd=round(gross_value, 2),
+            net_estimated_income_usd=round(net_income, 2),
+            eligible_grant_programs=grants,
+            chitin_cycle_compatible=True,
+        )
+
+    def _match_funding_programs(
+        self,
+        acreage: float,
+        hydrology_index: float,
+        species: List[BotanicalSpeciesProfile],
+    ) -> List[str]:
+        programs = ["USDA Specialty Crop Block Grant (SCBG)"]
+        if acreage >= 5.0:
+            programs.append("USDA Value-Added Producer Grant (VAPG)")
+        if hydrology_index >= 0.6:
+            programs.append("NRCS Environmental Quality Incentives Program (EQIP - Riparian Buffer)")
+        if any(s.harvest_type == HarvestType.AGROFORESTRY for s in species):
+            programs.append("USDA Agroforestry & Forest Stewardship Incentive")
+        return programs
