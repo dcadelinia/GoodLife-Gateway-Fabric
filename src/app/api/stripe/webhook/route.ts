@@ -1,93 +1,113 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { prisma } from "@/prisma"; // Adjust import path if your prisma client is at "@/lib/prisma"
+import { prisma } from "@/lib/prisma";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
   apiVersion: "2025-02-24.acacia" as any,
 });
 
+const TIER_ENTITLEMENTS: Record<string, { role: string; activeProfiles: string[] }> = {
+  "full-packet": {
+    role: "landowner",
+    activeProfiles: ["sowega_regional_overlay"],
+  },
+  "b2b-pro": {
+    role: "investor",
+    activeProfiles: ["institutional_cre", "transit_mobility", "sowega_regional_overlay"],
+  },
+  household_gig_pro: {
+    role: "consumer_pro",
+    activeProfiles: ["everyday_lifestyle", "retail_consumer_markets", "workforce_job_markets"],
+  },
+  main_street_trades: {
+    role: "main_street_pro",
+    activeProfiles: [
+      "retail_consumer_markets",
+      "everyday_lifestyle",
+      "workforce_job_markets",
+      "transit_mobility",
+    ],
+  },
+  land_heirs_defense: {
+    role: "landowner",
+    activeProfiles: ["sowega_regional_overlay", "institutional_cre"],
+  },
+  commercial_venue_ops: {
+    role: "sponsor",
+    activeProfiles: ["live_events_ag", "transit_mobility", "sowega_regional_overlay"],
+  },
+  institutional_enterprise: {
+    role: "admin",
+    activeProfiles: [
+      "institutional_cre",
+      "transit_mobility",
+      "live_events_ag",
+      "retail_consumer_markets",
+      "everyday_lifestyle",
+      "workforce_job_markets",
+      "sowega_regional_overlay",
+    ],
+  },
+  pass_home_check: {
+    role: "one_time_home_pass",
+    activeProfiles: ["retail_consumer_markets", "everyday_lifestyle"],
+  },
+  pass_parcel_audit: {
+    role: "one_time_parcel_pass",
+    activeProfiles: ["sowega_regional_overlay", "institutional_cre"],
+  },
+  pass_event_weekend: {
+    role: "one_time_event_pass",
+    activeProfiles: ["live_events_ag"],
+  },
+};
+
 export async function POST(req: NextRequest) {
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-  if (!webhookSecret || !process.env.STRIPE_SECRET_KEY) {
-    return NextResponse.json(
-      { error: "Stripe webhook secrets are not configured." },
-      { status: 500 }
-    );
-  }
-
+  const body = await req.text();
   const signature = req.headers.get("stripe-signature");
-  if (!signature) {
-    return NextResponse.json({ error: "Missing stripe-signature header." }, { status: 400 });
-  }
 
-  let event: Stripe.Event;
-
-  try {
-    const rawBody = await req.text();
-    event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
-  } catch (err: any) {
+  if (!signature || !process.env.STRIPE_WEBHOOK_SECRET) {
     return NextResponse.json(
-      { error: `Webhook signature verification failed: ${err.message}` },
+      { error: "Missing Stripe signature or webhook secret" },
       { status: 400 }
     );
   }
 
+  let event: Stripe.Event;
   try {
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.Checkout.Session;
-      const customerEmail = session.customer_details?.email || session.customer_email;
-      const tierId = session.metadata?.tierId || "full-packet";
-      const parcelId = session.metadata?.parcelId || "UNSPECIFIED";
-
-      if (customerEmail) {
-        const grantedRole = tierId === "b2b-pro" ? "PARTNER_PRO" : "LANDOWNER_PAID";
-
-        // Update user role/entitlement if user record exists in Prisma
-        await prisma.user.updateMany({
-          where: { email: customerEmail },
-          data: {
-            role: grantedRole,
-          },
-        });
-      }
-
-      // Record immutable audit trail entry if AuditLog model is present
-      if ((prisma as any).auditLog) {
-        await (prisma as any).auditLog.create({
-          data: {
-            action: "STRIPE_ENTITLEMENT_GRANTED",
-            actorEmail: customerEmail || "guest_checkout",
-            metadata: {
-              sessionId: session.id,
-              tierId,
-              parcelId,
-              amountTotal: session.amount_total,
-              currency: session.currency,
-            },
-          },
-        });
-      }
-    }
-
-    if (event.type === "customer.subscription.deleted") {
-      const subscription = event.data.object as Stripe.Subscription;
-      const customerId = subscription.customer as string;
-      const customer = (await stripe.customers.retrieve(customerId)) as Stripe.Customer;
-
-      if (customer?.email) {
-        await prisma.user.updateMany({
-          where: { email: customer.email },
-          data: { role: "USER" },
-        });
-      }
-    }
-
-    return NextResponse.json({ received: true });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: `Webhook handler failed: ${err.message}` },
-      { status: 500 }
+    event = stripe.webhooks.constructEvent(
+      body,
+      signature,
+      process.env.STRIPE_WEBHOOK_SECRET
     );
+  } catch (err: any) {
+    console.error("[StripeWebhookVerifyError]", err?.message);
+    return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 });
   }
+
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const customerEmail = session.customer_details?.email;
+    const tierId = session.metadata?.tierId || "household_gig_pro";
+    const entitlement = TIER_ENTITLEMENTS[tierId] || {
+      role: "consumer_pro",
+      activeProfiles: ["everyday_lifestyle"],
+    };
+
+    if (customerEmail) {
+      await prisma.user.upsert({
+        where: { email: customerEmail },
+        update: {
+          role: entitlement.role,
+        },
+        create: {
+          email: customerEmail,
+          name: session.customer_details?.name || "GoodLife Member",
+          role: entitlement.role,
+        },
+      });
+    }
+  }
+
+  return NextResponse.json({ received: true }, { status: 200 });
 }
