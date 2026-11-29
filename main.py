@@ -284,4 +284,20 @@ def run_unified_parcel_audit(req: UnifiedParcelAuditRequest):
 def get_institutional_sector_blueprints(sector: InstitutionalSector):
     adapter = MultiSectorGlobalAdapter()
     return adapter.get_sector_blueprints(sector)
-    
+    from cognitive_layer.parcel_ingestor import ParcelGISIngestor
+from core_kernel.action_router import ExecutionActionRouter  # If folder is core-kernel, load via _load_module
+
+action_mod = _load_module("action_router", str(Path("core-kernel/action_router.py")))
+
+@app.get("/api/lookup-parcel")
+async def lookup_parcel_endpoint(query: str, acreage: Optional[float] = None, zoning: Optional[str] = None):
+    ingestor = ParcelGISIngestor()
+    return await ingestor.lookup_parcel(query=query, override_acreage=acreage, override_zoning=zoning)
+
+@app.post("/api/full-execution-packet")
+async def generate_full_execution_packet(req: UnifiedParcelAuditRequest):
+    audit_result = run_unified_parcel_audit(req)
+    router = action_mod.ExecutionActionRouter()
+    action_plan = router.generate_action_plan(audit_result)
+    audit_result["execution_handshake"] = action_plan
+    return audit_result
