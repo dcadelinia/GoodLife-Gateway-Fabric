@@ -70,3 +70,88 @@ def evaluate_spatial_risk(payload: RiskEvaluationRequest) -> Dict[str, Any]:
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+import csv
+import io
+from fastapi.responses import StreamingResponse
+from .external_feeds import PublicTelemetryConnector
+from .trend_aggregator import RiskTrendAnalyzer
+
+telemetry_connector = PublicTelemetryConnector()
+trend_analyzer = RiskTrendAnalyzer()
+
+class LocationEvaluationRequest(BaseModel):
+    entity_id: str = Field(..., example="CORRIDOR-ALBANY-01")
+    profile_id: str = Field(..., example="sowega_regional_overlay")
+    sub_sector: str = Field(..., example="bank_cre")
+    latitude: float = Field(..., example=31.5785)
+    longitude: float = Field(..., example=-84.1557)
+    usgs_site_code: str = Field(default="02352500")
+    telemetry_overrides: Dict[str, Any] = Field(default_factory=dict)
+
+@router.post("/evaluate-by-location")
+def evaluate_by_location(payload: LocationEvaluationRequest) -> Dict[str, Any]:
+    """
+    Zero-touch evaluation: fetches live USGS river gauges and NOAA alerts
+    for the given coordinates, then runs the YAML risk profile.
+    """
+    live_telemetry = telemetry_connector.build_live_telemetry(
+        lat=payload.latitude,
+        lon=payload.longitude,
+        usgs_site_code=payload.usgs_site_code,
+        overrides=payload.telemetry_overrides,
+    )
+    evaluation = engine.evaluate_exposure(
+        entity_id=payload.entity_id,
+        profile_id=payload.profile_id,
+        sub_sector=payload.sub_sector,
+        spatial_telemetry=live_telemetry,
+    )
+    return {
+        "evaluation": evaluation,
+        "live_telemetry_snapshot": live_telemetry,
+    }
+
+@router.post("/trends/summary")
+def get_market_trends(records: List[Dict[str, Any]], window_label: str = "90d") -> Dict[str, Any]:
+    """
+    Aggregates historical RiskAssessmentRecord entries into longitudinal
+    market trends, HOLD_REVIEW rates, and top cascading hazards.
+    """
+    return trend_analyzer.summarize_market_trends(records=records, window_label=window_label)
+
+@router.post("/trends/export-csv")
+def export_market_trends_csv(records: List[Dict[str, Any]]) -> StreamingResponse:
+    """
+    Exports risk evaluation records as a downloadable CSV for underwriting
+    packets, bank loan files, and regional market trend spreadsheets.
+    """
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "entity_id",
+        "profile_id",
+        "sub_sector",
+        "timestamp_utc",
+        "base_hazard_score",
+        "composite_risk_score",
+        "gate_status",
+        "triggered_impact_codes",
+    ])
+    for r in records:
+        codes = ";".join(i.get("code", "") for i in r.get("triggered_impacts", []))
+        writer.writerow([
+            r.get("entity_id", ""),
+            r.get("profile_id", ""),
+            r.get("sub_sector", ""),
+            r.get("timestamp_utc", ""),
+            r.get("base_hazard_score", 0.0),
+            r.get("composite_risk_score", 0.0),
+            r.get("gate_status", ""),
+            codes,
+        ])
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=goodlife_market_risk_trends.csv"},
+        )
