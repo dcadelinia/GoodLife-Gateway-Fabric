@@ -301,3 +301,81 @@ async def generate_full_execution_packet(req: UnifiedParcelAuditRequest):
     action_plan = router.generate_action_plan(audit_result)
     audit_result["execution_handshake"] = action_plan
     return audit_result
+from fastapi.responses import HTMLResponse
+
+@app.get("/", response_class=HTMLResponse)
+def root_landing_page():
+    return """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>GoodLife Gateway Fabric™ | Autonomous Control Plane</title>
+      <style>
+        body {
+          margin: 0;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          background: #0A2540;
+          color: #f8fafc;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 100vh;
+          padding: 24px;
+        }
+        .card {
+          max-width: 640px;
+          background: rgba(15, 23, 42, 0.85);
+          border: 1px solid rgba(56, 189, 248, 0.35);
+          border-radius: 16px;
+          padding: 36px;
+          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        .badge {
+          display: inline-block;
+          font-size: 12px;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: #38bdf8;
+          background: rgba(56, 189, 248, 0.12);
+          border: 1px solid rgba(56, 189, 248, 0.3);
+          padding: 5px 12px;
+          border-radius: 999px;
+        }
+        h1 { margin: 16px 0 8px; font-size: 28px; }
+        p { color: #cbd5e1; line-height: 1.6; font-size: 15px; }
+        .actions { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
+        a.btn {
+          text-decoration: none;
+          padding: 11px 18px;
+          border-radius: 10px;
+          font-weight: 600;
+          font-size: 14px;
+        }
+        .primary { background: #38bdf8; color: #0A2540; }
+        .secondary { background: rgba(255,255,255,0.08); color: #f8fafc; border: 1px solid rgba(255,255,255,0.18); }
+        .footer { margin-top: 28px; font-size: 12px; color: #94a3b8; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 16px; }
+      </style>
+    </head>
+    <body>
+      <div class="card">
+        <span class="badge">OSAS-1™ · Autonomous Control Plane Online</span>
+        <h1>GoodLife Gateway Fabric™ 2.0</h1>
+        <p>
+          Multi-Sector Spatial Risk, Live USGS/NOAA Telemetry, 5-Ring Decision Ripple Simulator,
+          and Pre-Fiduciary Asset Defense Engine by <strong>Odynex Axis Logistics LLC</strong>.
+        </p>
+        <div class="actions">
+          <a class="btn primary" href="/docs">Interactive API Sandbox (/docs)</a>
+          <a class="btn secondary" href="/api/v1/risk/profiles">Loaded Risk Profiles (JSON)</a>
+          <a class="btn secondary" href="https://odynexaxis.biz">Main Website & Mobile App</a>
+        </div>
+        <div class="footer">
+          Odynex Axis Logistics LLC · NVIDIA Inception Member · Albany, Georgia · (229) 364-1658
+        </div>
+      </div>
+    </body>
+    </html>
+    """
