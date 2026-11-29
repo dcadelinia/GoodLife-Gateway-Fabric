@@ -1,0 +1,51 @@
+profile_id: retail_consumer_markets
+description: Everyday Main Street retail, small business continuity, and residential consumer spatial checks
+default_risk_ceiling: 0.70
+
+base_metrics:
+  corridor_congestion_index:
+    max_reference: 1.0
+    weight: 0.35
+  environmental_severity_index:
+    max_reference: 1.0
+    weight: 0.35
+
+impact_rules:
+  - code: RETAIL_FOOT_TRAFFIC_DISRUPTION
+    applies_to: [local_retail, restaurant_food_hall, pop_up_vendor]
+    issue: Adjacent road flooding or corridor bottleneck projected to reduce walk-in customer access
+    severity_weight: 0.22
+    recommended_action: Shift staffing schedule, activate curbside/delivery routing, and adjust perishable prep
+    conditions:
+      - field: rainfall_24h_inches
+        op: ">"
+        value: 2.0
+      - field: corridor_congestion_index
+        op: ">"
+        value: 0.65
+
+  - code: COLD_CHAIN_OUTAGE_EXPOSURE
+    applies_to: [restaurant_food_hall, local_grocer, small_business]
+    issue: High ambient heat combined with regional grid strain elevates refrigeration/POS outage risk
+    severity_weight: 0.25
+    recommended_action: Verify backup generator fuel/battery charge and log perishable inventory baseline
+    conditions:
+      - field: grid_capacity_margin_pct
+        op: "<"
+        value: 18.0
+      - field: wet_bulb_globe_temp_f
+        op: ">="
+        value: 84.0
+
+  - code: RESIDENTIAL_LOT_DRAINAGE_ALERT
+    applies_to: [residential_buyer, residential_renter]
+    issue: High soil saturation and low elevation grade indicate recurring yard pooling or foundation moisture risk
+    severity_weight: 0.24
+    recommended_action: Request French-drain/grading inspection and review seller water-intrusion disclosures
+    conditions:
+      - field: soil_saturation_pct
+        op: ">"
+        value: 85.0
+      - field: lidar_flood_exposure
+        op: "=="
+        value: true
