@@ -98,3 +98,35 @@ def test_rodeo_arena_and_livestock_safety_hold(engine):
     assert "LIVESTOCK_HEAT_STRESS_THRESHOLD" in codes
     assert "VENUE_EGRESS_BOTTLENECK" in codes
     assert result["gate_status"] =="HOLD_REVIEW"
+def test_retail_cold_chain_and_traffic_alert(engine):
+    result = engine.evaluate_exposure(
+        entity_id="SHOP-MARKET-04",
+        profile_id="retail_consumer_markets",
+        sub_sector="restaurant_food_hall",
+        spatial_telemetry={
+            "corridor_congestion_index": 0.72,
+            "environmental_severity_index": 0.65,
+            "rainfall_24h_inches": 2.4,
+            "grid_capacity_margin_pct": 14.0,
+            "wet_bulb_globe_temp_f": 86.0,
+        },
+    )
+    codes = [i["code"] for i in result["triggered_impacts"]]
+    assert "RETAIL_FOOT_TRAFFIC_DISRUPTION" in codes
+    assert "COLD_CHAIN_OUTAGE_EXPOSURE" in codes
+    assert result["gate_status"] == "HOLD_REVIEW"
+
+def test_residential_homebuyer_drainage_check(engine):
+    result = engine.evaluate_exposure(
+        entity_id="HOME-BUYER-31707",
+        profile_id="retail_consumer_markets",
+        sub_sector="residential_buyer",
+        spatial_telemetry={
+            "corridor_congestion_index": 0.20,
+            "environmental_severity_index": 0.50,
+            "soil_saturation_pct": 89.0,
+            "lidar_flood_exposure": True,
+        },
+    )
+    codes = [i["code"] for i in result["triggered_impacts"]]
+    assert codes == ["RESIDENTIAL_LOT_DRAINAGE_ALERT"]
