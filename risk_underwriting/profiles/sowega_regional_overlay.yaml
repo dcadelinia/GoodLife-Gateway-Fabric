@@ -1,0 +1,45 @@
+profile_id: sowega_regional_overlay
+description: Southwest Georgia (Flint River Basin & Floridan Aquifer) Multi-Sector Spatial Risk Overlay
+default_risk_ceiling: 0.72
+
+base_metrics:
+  flint_river_stage_ft:
+    max_reference: 35.0
+    weight: 0.40
+  floridan_aquifer_drawdown_pct:
+    max_reference: 100.0
+    weight: 0.30
+
+impact_rules:
+  - code: FLINT_BASIN_BACKWATER_SURGE
+    applies_to: [bank_cre, bank_ag_loan, marine, corporate_campus]
+    issue: Flint River tributary backwater flooding encroaching on low-lying parcels and docks
+    severity_weight: 0.26
+    recommended_action: Trigger flood-gate verification and suspend non-essential riverine marine transit
+    conditions:
+      - field: flint_river_stage_ft
+        op: ">="
+        value: 24.0
+
+  - code: KARST_SINKHOLE_SUBSIDENCE_ALERT
+    applies_to: [bank_cre, corporate_campus, auto, commercial_fleet]
+    issue: Rapid Floridan aquifer drawdown combined with heavy rainfall elevates karst sinkhole risk
+    severity_weight: 0.25
+    recommended_action: Require ground-penetrating radar (GPR) survey before closing or heavy fleet routing
+    conditions:
+      - field: floridan_aquifer_drawdown_pct
+        op: ">"
+        value: 60.0
+      - field: rainfall_24h_inches
+        op: ">"
+        value: 2.5
+
+  - code: RURAL_CORRIDOR_IRRIGATION_DRIFT
+    applies_to: [auto, commercial_fleet, rodeo, fairground]
+    issue: Center-pivot irrigation overspray and red-clay runoff creating sudden localized slick zones
+    severity_weight: 0.16
+    recommended_action: Issue corridor traction advisory and flag highway/access road shoulder drainage check
+    conditions:
+      - field: clay_runoff_slick_detected
+        op: "=="
+        value: true
