@@ -1,3 +1,17 @@
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
+            Community Ground-Truth
+          </span>
+          <h2 className="text-base font-bold text-slate-100">
+            Neighbor Check-In
+          </h2>
+        </div>
+
+        <span className="rounded-full border border-emerald-500/40 bg-emerald-950/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+          {stewardTier} · {checkInCount} Check-Ins
+        </span>
+      </div>
 "use client";
 
 import React, { useState } from "react";
