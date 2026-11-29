@@ -1,0 +1,42 @@
+profile_id: workforce_job_markets
+description: Job-site readiness, remote-work power resilience, and gig-worker safety for emerging labor markets
+default_risk_ceiling: 0.70
+
+base_metrics:
+  corridor_congestion_index:
+    max_reference: 1.0
+    weight: 0.35
+  wet_bulb_globe_temp_f:
+    max_reference: 95.0
+    weight: 0.35
+
+impact_rules:
+  - code: OUTDOOR_CREW_HEAT_AND_SOIL_HALT
+    applies_to: [construction_trades, ag_field_worker, landscaping_forestry]
+    issue: High wet-bulb heat index or saturated ground conditions threaten OSHA/field safety and site access
+    severity_weight: 0.25
+    recommended_action: Shift heavy outdoor crew hours to early morning or pivot crew to indoor/shop tasks to preserve payroll
+    conditions:
+      - field: wet_bulb_globe_temp_f
+        op: ">="
+        value: 86.0
+
+  - code: REMOTE_AI_SHIFT_POWER_GRID_RISK
+    applies_to: [remote_ai_evaluator, remote_tech_worker, home_office]
+    issue: Regional substation strain and severe storm alerts elevate power/internet drop risk during live work shifts
+    severity_weight: 0.24
+    recommended_action: Pre-charge UPS battery backups, enable mobile hotspot failover, and notify shift coordinator early
+    conditions:
+      - field: grid_capacity_margin_pct
+        op: "<"
+        value: 16.0
+
+  - code: COMMUTER_SHIFT_DELAY_CORRIDOR
+    applies_to: [hourly_commuter, healthcare_shift, logistics_driver]
+    issue: Flooding or verified neighbor road blockage along commute corridor risks late-shift clock-in penalties
+    severity_weight: 0.22
+    recommended_action: Depart 25 minutes early via alternate route and save timestamped corridor alert for employer documentation
+    conditions:
+      - field: corridor_congestion_index
+        op: ">"
+        value: 0.75
