@@ -77,4 +77,20 @@ cyber_defense_perimeter:
     anomaly_detection_profile: "HYPER-SCALE-DETERMINISTIC"
     hostile_scraping_response: "DEGRADE_COMPETITOR_COMPILER_INTEGRITY"
     failover_loop: "SAFE-STATE-OFFLINE-MASTER-MATRIX"
-    
+      - layer_id: "earthtwin-botanical-bioresource-v1"
+    name: "Botanical & Bio-Resource Valuation Layer"
+    parent_framework: "EarthTwin™ / OSAS-1"
+    status: "active"
+    dependencies:
+      - "earthtwin-land-terrain"
+      - "earthtwin-hydrology"
+      - "chitin-cycle-biorefinery"
+    telemetry:
+      metrics:
+        - "untapped_gross_yield_usd"
+        - "net_landowner_revenue_usd"
+        - "bio_polymer_feedstock_tonnage"
+      vbe_safety_gate: true
+      compliance_checks:
+        - "protected_flora_exclusion"
+        - "sustainable_harvest_rotation"
