@@ -174,3 +174,30 @@ def submit_community_observation(report: CommunityFieldReport) -> Dict[str, Any]
         "coordinates": {"lat": report.latitude, "lon": report.longitude},
         "community_impact": "Telemetry weight queued for corridor risk update.",
     }
+from .ripple_simulator import DecisionRippleSimulator
+
+ripple_sim = DecisionRippleSimulator()
+
+class RippleSimulationRequest(BaseModel):
+    decision_id: str = Field(..., example="SIM-CORRIDOR-2026")
+    action_type: str = Field(..., example="commercial_infill_or_facility")
+    scale_factor: float = Field(default=1.0, ge=0.1, le=10.0)
+    baseline_telemetry: Dict[str, Any] = Field(default_factory=dict)
+    mitigations_enabled: List[str] = Field(
+        default_factory=list,
+        example=["off_grid_power", "closed_loop_water", "permeable_grading"],
+    )
+
+@router.post("/simulate-ripples")
+def simulate_decision_ripples(payload: RippleSimulationRequest) -> Dict[str, Any]:
+    """
+    Simulates how a proposed decision impacts Local, National, International,
+    and Environmental layers—with toggleable engineering mitigations.
+    """
+    return ripple_sim.simulate_decision_ripples(
+        decision_id=payload.decision_id,
+        action_type=payload.action_type,
+        scale_factor=payload.scale_factor,
+        baseline_telemetry=payload.baseline_telemetry,
+        mitigations_enabled=payload.mitigations_enabled,
+  )
