@@ -94,3 +94,33 @@ class PublicTelemetryConnector:
         if overrides:
             telemetry.update(overrides)
         return telemetry
+    def apply_community_ground_truth(
+        self,
+        telemetry: Dict[str, Any],
+        corroborated_reports: list[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """
+        Enriches live USGS/NOAA telemetry with corroborated neighbor reports
+        within ~1 mile, boosting corridor severity when hazards are verified on the ground.
+        """
+        if not corroborated_reports:
+            telemetry["community_verified_alerts"] = []
+            return telemetry
+
+        codes = [r.get("observation_code", "") for r in corroborated_reports]
+        telemetry["community_verified_alerts"] = list(set(codes))
+
+        if "BLOCKED_HAZARD" in codes:
+            telemetry["environmental_severity_index"] = max(
+                telemetry.get("environmental_severity_index", 0.0), 0.90
+            )
+            telemetry["corridor_congestion_index"] = max(
+                telemetry.get("corridor_congestion_index", 0.0), 0.85
+            )
+        elif "STANDING_WATER_MUD" in codes:
+            telemetry["environmental_severity_index"] = max(
+                telemetry.get("environmental_severity_index", 0.0), 0.72
+            )
+            telemetry["clay_runoff_slick_detected"] = True
+
+        return telemetry
