@@ -1,0 +1,42 @@
+profile_id: institutional_cre
+description: Spatial collateral, water-table, and infrastructure resilience for Banks & Corporations
+default_risk_ceiling: 0.70
+
+base_metrics:
+  soil_subsidence_mm:
+    max_reference: 50.0
+    weight: 0.35
+  aquifer_drawdown_pct:
+    max_reference: 100.0
+    weight: 0.35
+
+impact_rules:
+  - code: BANK_COLLATERAL_FLOOD_SHIFT
+    applies_to: [bank_cre, bank_ag_loan, corporate_campus]
+    issue: Updated LiDAR hydrology places collateral parcel inside active 100-year runoff vector
+    severity_weight: 0.25
+    recommended_action: Require supplemental flood escrow or updated elevation certificate prior to loan closing
+    conditions:
+      - field: lidar_flood_exposure
+        op: "=="
+        value: true
+
+  - code: CORP_GRID_THERMAL_CONTENTION
+    applies_to: [corporate_campus, industrial_facility]
+    issue: Regional substation load and ambient thermal plume threaten operational uptime
+    severity_weight: 0.20
+    recommended_action: Mandate off-grid backup verification or microgrid SLA rider
+    conditions:
+      - field: grid_capacity_margin_pct
+        op: "<"
+        value: 15.0
+
+  - code: AG_SOIL_SALINITY_DEGRADATION
+    applies_to: [bank_ag_loan]
+    issue: Water-table depletion and runoff degrading multi-year agricultural yield valuation
+    severity_weight: 0.18
+    recommended_action: Flag collateral LTV haircut and route to NRCS conservation grant review
+    conditions:
+      - field: aquifer_drawdown_pct
+        op: ">"
+        value: 65.0
