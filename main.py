@@ -92,3 +92,196 @@ if __name__ == "__main__":
 
     port = int(os.getenv("PORT", "8080"))
     uvicorn.run("main:app", host="0.0.0.0", port=port, reload=False)
+import importlib.util
+import sys
+from pathlib import Path
+from typing import List, Optional
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+# Helper to load hyphenated asset-defense directory cleanly
+def _load_module(module_name: str, file_path: str):
+    spec = importlib.util.spec_from_file_location(module_name, file_path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+rights_mod = _load_module("rights_unbundler", str(Path("asset-defense/rights_unbundler.py")))
+title_mod = _load_module("title_clearance", str(Path("asset-defense/title_clearance.py")))
+insur_mod = _load_module("insurtech_dividend", str(Path("asset-defense/insurtech_dividend.py")))
+
+from cognitive_layer.botanical_valuator import BotanicalValuationEngine, SOWEGA_BOTANICAL_CATALOG
+from cognitive_layer.ecosystem_credits import EcosystemCreditCalculator
+from cognitive_layer.supply_chain_matcher import LocalToGlobalMarketMatcher
+from cognitive_layer.commercial_infill_optimizer import CommercialPropertyOptimizer, CommercialZoneType
+from cognitive_layer.global_pattern_adapter import GlobalSpatialPatternAdapter
+from cognitive_layer.sector_global_matrix import MultiSectorGlobalAdapter, InstitutionalSector
+from cognitive_layer.tech_market_matcher import TechMarketOpportunityMatcher
+from cognitive_layer.biothermal_symbiosis import BioThermalSymbiosisEngine
+from compliance_research import SuccessionLiquidityStressTester
+
+app = FastAPI(
+    title="GoodLife Gateway Fabric™ — Unified Pre-Fiduciary Spatial Control Plane",
+    version="2.0.0",
+)
+
+class UnifiedParcelAuditRequest(BaseModel):
+    parcel_id: str
+    acreage: float = Field(..., gt=0)
+    local_zoning_code: str = "AG"
+    soil_ph: float = 6.2
+    hydrology_index: float = 0.55
+    title_status: str = "clear_fee_simple"
+    heir_count: int = 1
+    corridor_adjacent: bool = False
+    forested_acres: float = 0.0
+    wetland_riparian_acres: float = 0.0
+    native_meadow_acres: float = 0.0
+    vacant_commercial_sqft: float = 0.0
+    total_commercial_sqft: float = 0.0
+    excess_parking_sqft: float = 0.0
+    rooftop_sqft: float = 0.0
+    off_grid_energy_capable: bool = True
+    appraised_land_value_usd: float = 150000.0
+    annual_property_tax_usd: float = 1800.0
+    annual_insurance_premium_usd: float = 2400.0
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy", "standard": "OSAS-1", "engine_version": "2.0.0"}
+
+@app.post("/api/audit-parcel")
+def run_unified_parcel_audit(req: UnifiedParcelAuditRequest):
+    try:
+        # 1. Botanical Valuation
+        botanical_engine = BotanicalValuationEngine()
+        botanical = botanical_engine.evaluate_parcel(
+            parcel_id=req.parcel_id,
+            acreage=req.acreage,
+            soil_ph=req.soil_ph,
+            hydrology_index=req.hydrology_index,
+            matched_species=SOWEGA_BOTANICAL_CATALOG[:2],
+        )
+
+        # 2. Ecosystem & Carbon Credits
+        eco_calc = EcosystemCreditCalculator()
+        ecosystem = eco_calc.calculate_parcel_credits(
+            parcel_id=req.parcel_id,
+            forested_acres=req.forested_acres,
+            wetland_riparian_acres=req.wetland_riparian_acres,
+            native_meadow_acres=req.native_meadow_acres,
+        )
+
+        # 3. Supply Chain & Co-Packer Match
+        trade_matcher = LocalToGlobalMarketMatcher()
+        first_species = botanical.identified_species[0]
+        harvest_kg = first_species.estimated_yield_kg_per_acre * req.acreage
+        supply_chain = trade_matcher.match_local_supply(
+            parcel_id=req.parcel_id,
+            species_id=first_species.species_id,
+            harvestable_kg=harvest_kg,
+            base_wholesale_price_per_kg=first_species.wholesale_price_usd_per_kg,
+        )
+
+        # 4. Split-Estate Asset Transition Blueprint
+        unbundler = rights_mod.SplitEstateRightsUnbundler()
+        transition = unbundler.generate_transition_blueprint(
+            parcel_id=req.parcel_id,
+            acreage=req.acreage,
+            title_status=rights_mod.TitleStatus(req.title_status),
+            heir_count=req.heir_count,
+            botanical_net_income_usd=botanical.net_estimated_income_usd,
+            corridor_adjacent=req.corridor_adjacent,
+        )
+
+        # 5. Commercial Infill (if commercial square footage provided)
+        commercial = None
+        if req.total_commercial_sqft > 0 or req.excess_parking_sqft > 0:
+            com_opt = CommercialPropertyOptimizer()
+            commercial = com_opt.analyze_commercial_parcel(
+                parcel_id=req.parcel_id,
+                zone_type=CommercialZoneType.RETAIL_CORRIDOR,
+                total_building_sqft=req.total_commercial_sqft,
+                vacant_building_sqft=req.vacant_commercial_sqft,
+                excess_parking_sqft=req.excess_parking_sqft,
+                rooftop_sqft=req.rooftop_sqft,
+            )
+
+        # 6. Global-to-Local Zoning Blueprints
+        global_adapter = GlobalSpatialPatternAdapter()
+        global_blueprints = global_adapter.match_global_patterns(
+            parcel_id=req.parcel_id,
+            local_zoning_code=req.local_zoning_code,
+        )
+
+        # 7. Physical AI & Edge Infrastructure Fit
+        tech_matcher = TechMarketOpportunityMatcher()
+        tech_fit = tech_matcher.evaluate_tech_market_fit(
+            parcel_id=req.parcel_id,
+            acreage=req.acreage,
+            vacant_commercial_sqft=req.vacant_commercial_sqft,
+            fiber_or_corridor_adjacent=req.corridor_adjacent,
+            off_grid_energy_capable=req.off_grid_energy_capable,
+        )
+
+        # 8. Bio-Thermal Symbiosis Bonus
+        symbiosis_engine = BioThermalSymbiosisEngine()
+        symbiosis = symbiosis_engine.calculate_symbiosis(
+            parcel_id=req.parcel_id,
+            edge_compute_kw=25.0 if req.off_grid_energy_capable else 0.0,
+            available_indoor_grow_sqft=max(req.vacant_commercial_sqft, 1000.0),
+            botanical_gross_yield_usd=botanical.gross_annual_value_usd,
+        )
+
+        # 9. InsurTech Actuarial Dividend
+        insur_calc = insur_mod.InsurTechDividendCalculator()
+        insurtech = insur_calc.calculate_dividend(
+            parcel_id=req.parcel_id,
+            current_annual_premium_usd=req.annual_insurance_premium_usd,
+            has_off_grid_backup_power=req.off_grid_energy_capable,
+        )
+
+        # 10. 50-Year Succession Liquidity Stress Test
+        combined_annual_cashflow = (
+            botanical.net_estimated_income_usd
+            + ecosystem.total_annual_ecosystem_revenue_usd
+            + tech_fit.total_projected_tech_revenue_usd
+            + symbiosis.combined_symbiosis_bonus_usd
+            + insurtech.annual_insurance_savings_usd
+            + (commercial.projected_new_annual_income_usd if commercial else 0.0)
+        )
+        stress_tester = SuccessionLiquidityStressTester()
+        succession = stress_tester.run_stress_test(
+            parcel_id=req.parcel_id,
+            appraised_land_value_usd=req.appraised_land_value_usd,
+            annual_unbundled_cashflow_usd=combined_annual_cashflow,
+            upfront_easement_tax_credit_usd=sum(
+                p.upfront_tax_credit_or_grant_usd for p in transition.unbundled_packages
+            ),
+            annual_property_tax_usd=req.annual_property_tax_usd,
+            annual_maintenance_usd=req.acreage * 45.0,
+        )
+
+        return {
+            "parcel_id": req.parcel_id,
+            "summary_annual_unlocked_value_usd": round(combined_annual_cashflow, 2),
+            "botanical_valuation": botanical,
+            "ecosystem_credits": ecosystem,
+            "supply_chain_trade": supply_chain,
+            "asset_transition": transition,
+            "commercial_infill": commercial,
+            "global_zoning_blueprints": global_blueprints,
+            "tech_ai_infrastructure": tech_fit,
+            "biothermal_symbiosis": symbiosis,
+            "insurtech_dividend": insurtech,
+            "fifty_year_succession": succession,
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+@app.get("/api/sector-blueprints/{sector}")
+def get_institutional_sector_blueprints(sector: InstitutionalSector):
+    adapter = MultiSectorGlobalAdapter()
+    return adapter.get_sector_blueprints(sector)
+    
