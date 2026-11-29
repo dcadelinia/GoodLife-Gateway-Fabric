@@ -125,3 +125,40 @@ class VBEGate:
 
     def list_pending(self) -> list[ActionProposal]:
         return [p for p in self._proposals.values() if p.status == GateStatus.PENDING]
+from typing import Dict, Any
+
+class AssetDefenseGateError(Exception):
+    """Raised when a proposed asset transaction violates pre-fiduciary safety thresholds."""
+    pass
+
+def validate_asset_transition_offer(
+    offer_amount_usd: float,
+    earth_twin_appraised_value_usd: float,
+    five_year_unbundled_yield_usd: float,
+    is_heirs_property: bool,
+    independent_appraisal_verified: bool,
+) -> Dict[str, Any]:
+    """
+    Blocks predatory buyouts and enforces pre-fiduciary equity protection.
+    """
+    minimum_fair_floor = max(
+        earth_twin_appraised_value_usd * 0.85,
+        five_year_unbundled_yield_usd * 1.25
+    )
+
+    if is_heirs_property and not independent_appraisal_verified:
+        raise AssetDefenseGateError(
+            "VBE GATE BLOCKED: Heirs' property transaction requires verified independent appraisal under UPHPA standards."
+        )
+
+    if offer_amount_usd < minimum_fair_floor:
+        raise AssetDefenseGateError(
+            f"VBE GATE BLOCKED: Offer (${offer_amount_usd:,.2f}) falls below pre-fiduciary equity floor "
+            f"(${minimum_fair_floor:,.2f}). Route parcel to Split-Estate Unbundler instead of liquidation."
+        )
+
+    return {
+        "gate_status": "PASSED",
+        "equity_protection_ratio": round(offer_amount_usd / minimum_fair_floor, 2),
+        "fiduciary_review_ready": True,
+}
