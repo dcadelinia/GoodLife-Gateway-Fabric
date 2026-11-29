@@ -1,76 +1,100 @@
 import pytest
-from risk_underwriting import ModalRiskEngine, AssetModality
+from risk_underwriting.modal_risk_engine import ModalRiskEngine
 
 
 @pytest.fixture
-def risk_engine():
-    return ModalRiskEngine(risk_ceiling=0.75)
+def engine():
+    return ModalRiskEngine()
 
 
-def test_auto_subsurface_washout_triggers_hold(risk_engine):
-    telemetry = {
-        "speed_variance_index": 0.45,
-        "lidar_road_grade_pct": 6.0,
-    }
-    spatial_context = {
-        "rainfall_24h_inches": 4.2,
-        "soil_saturation_pct": 91.0,
-        "ag_runoff_alert": True,
-    }
+def test_profiles_loaded(engine):
+    assert "transit_mobility" in engine.profiles
+    assert "institutional_cre" in engine.profiles
+    assert "live_events_ag" in engine.profiles
 
-    result = risk_engine.evaluate_asset(
-        asset_id="AUTO-FL-001",
-        modality=AssetModality.AUTO,
-        telemetry=telemetry,
-        spatial_context=spatial_context,
+
+def test_auto_corridor_washout_triggers_hold(engine):
+    result = engine.evaluate_exposure(
+        entity_id="AUTO-FL-001",
+        profile_id="transit_mobility",
+        sub_sector="auto",
+        spatial_telemetry={
+            "corridor_congestion_index": 0.65,
+            "environmental_severity_index": 0.80,
+            "rainfall_24h_inches": 4.2,
+            "soil_saturation_pct": 91.0,
+            "ag_runoff_alert": True,
+        },
     )
-
-    assert result["modality"] == "auto"
-    assert len(result["secondary_impacts"]) == 2
-    assert result["composite_risk_score"] >= 0.75
+    codes = [i["code"] for i in result["triggered_impacts"]]
+    assert "AUTO_SUBSURFACE_WASHOUT" in codes
+    assert "AUTO_SURFACE_CONTAMINATION" in codes
     assert result["gate_status"] == "HOLD_REVIEW"
 
 
-def test_marine_submerged_debris_detection(risk_engine):
-    telemetry = {
-        "wave_height_ft": 4.5,
-        "keel_clearance_ft": 3.0,
-    }
-    spatial_context = {
-        "rainfall_24h_inches": 5.1,
-        "upstream_flood_stage": True,
-        "harmful_algae_bloom": False,
-    }
-
-    result = risk_engine.evaluate_asset(
-        asset_id="MAR-RV-204",
-        modality=AssetModality.MARINE,
-        telemetry=telemetry,
-        spatial_context=spatial_context,
+def test_marine_riverine_debris_detection(engine):
+    result = engine.evaluate_exposure(
+        entity_id="MAR-RV-204",
+        profile_id="transit_mobility",
+        sub_sector="marine",
+        spatial_telemetry={
+            "corridor_congestion_index": 0.30,
+            "environmental_severity_index": 0.60,
+            "upstream_flood_stage": True,
+            "harmful_algae_bloom": False,
+        },
     )
-
-    impact_codes = [i["code"] for i in result["secondary_impacts"]]
-    assert "MARINE_SUBMERGED_DEBRIS" in impact_codes
+    codes = [i["code"] for i in result["triggered_impacts"]]
+    assert codes == ["MARINE_SUBMERGED_DEBRIS"]
     assert result["composite_risk_score"] > result["base_hazard_score"]
 
 
-def test_aviation_clean_corridor_passes_gate(risk_engine):
-    telemetry = {
-        "low_alt_wind_shear_kts": 4.0,
-        "visibility_miles": 10.0,
-    }
-    spatial_context = {
-        "industrial_thermal_plume": False,
-        "migratory_flyway_active": False,
-    }
-
-    result = risk_engine.evaluate_asset(
-        asset_id="AIR-UAS-09",
-        modality=AssetModality.AVIATION,
-        telemetry=telemetry,
-        spatial_context=spatial_context,
+def test_bank_ag_loan_collateral_hold(engine):
+    result = engine.evaluate_exposure(
+        entity_id="LOAN-SOWEGA-884",
+        profile_id="institutional_cre",
+        sub_sector="bank_ag_loan",
+        spatial_telemetry={
+            "soil_subsidence_mm": 22.0,
+            "aquifer_drawdown_pct": 74.0,
+            "lidar_flood_exposure": True,
+        },
     )
+    codes = [i["code"] for i in result["triggered_impacts"]]
+    assert "BANK_COLLATERAL_FLOOD_SHIFT" in codes
+    assert "AG_SOIL_SALINITY_DEGRADATION" in codes
+    assert result["gate_status"] == "HOLD_REVIEW"
 
-    assert result["secondary_impacts"] ==
-    assert result["gate_status"] == "CLEAR"
-    assert result["composite_risk_score"] < 0.75
+
+def test_corporate_campus_grid_contention(engine):
+    result = engine.evaluate_exposure(
+        entity_id="CORP-DC-09",
+        profile_id="institutional_cre",
+        sub_sector="corporate_campus",
+        spatial_telemetry={
+            "soil_subsidence_mm": 5.0,
+            "aquifer_drawdown_pct": 20.0,
+            "lidar_flood_exposure": False,
+            "grid_capacity_margin_pct": 11.5,
+        },
+    )
+    codes = [i["code"] for i in result["triggered_impacts"]]
+    assert codes == ["CORP_GRID_THERMAL_CONTENTION"]
+
+
+def test_rodeo_arena_and_livestock_safety_hold(engine):
+    result = engine.evaluate_exposure(
+        entity_id="EVENT-RODEO-012",
+        profile_id="live_events_ag",
+        sub_sector="rodeo",
+        spatial_telemetry={
+            "wet_bulb_globe_temp_f": 88.0,
+            "soil_saturation_pct": 86.5,
+            "emergency_lane_clearance_pct": 75.0,
+        },
+    )
+    codes = [i["code"] for i in result["triggered_impacts"]]
+    assert "RODEO_ARENA_FOOTING_HAZARD" in codes
+    assert "LIVESTOCK_HEAT_STRESS_THRESHOLD" in codes
+    assert "VENUE_EGRESS_BOTTLENECK" in codes
+    assert result["gate_status"] =="HOLD_REVIEW"
