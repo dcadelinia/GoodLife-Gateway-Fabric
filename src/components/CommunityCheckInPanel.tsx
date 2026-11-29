@@ -111,3 +111,21 @@ export function CommunityCheckInPanel() {
     </section>
   );
 }
+  const [checkInCount, setCheckInCount] = useState<number>(0);
+
+  React.useEffect(() => {
+    const savedCount = Number(localStorage.getItem("goodlife_scout_count") || "0");
+    setCheckInCount(savedCount);
+  }, []);
+
+  // Inside handleQuickReport after a successful POST:
+  const updatedCount = checkInCount + 1;
+  setCheckInCount(updatedCount);
+  localStorage.setItem("goodlife_scout_count", String(updatedCount));
+
+  const stewardTier =
+    updatedCount >= 15
+      ? "Corridor Guardian"
+      : updatedCount >= 5
+      ? "Verified Neighbor Scout"
+      : "Community Contributor";
