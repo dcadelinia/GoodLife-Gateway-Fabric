@@ -47,3 +47,64 @@ if __name__ == "__main__":
     audit_results = auditor.verify_regulatory_compliance()
     print("=== Infrastructure Operational Compliance Report ===")
     print(json.dumps(audit_results, indent=2))
+from typing import List
+from pydantic import BaseModel, Field
+
+class SuccessionStressResult(BaseModel):
+    parcel_id: str
+    horizon_years: int
+    projected_cumulative_revenue_usd: float
+    projected_cumulative_liabilities_usd: float
+    net_fifty_year_surplus_usd: float
+    is_self_funding: bool
+    recommended_cpa_strategies: List[str]
+
+class SuccessionLiquidityStressTester:
+    """Simulates multi-generational tax, maintenance, and buyout stress over 10 to 50 years."""
+
+    def run_stress_test(
+        self,
+        parcel_id: str,
+        appraised_land_value_usd: float,
+        annual_unbundled_cashflow_usd: float,
+        upfront_easement_tax_credit_usd: float,
+        annual_property_tax_usd: float,
+        annual_maintenance_usd: float,
+        expected_heir_buyout_demand_usd: float = 0.0,
+        horizon_years: int = 50,
+    ) -> SuccessionStressResult:
+        
+        # Model 2.5% annual inflation on property taxes & maintenance vs. 3.0% growth on unbundled leases
+        cumulative_rev = upfront_easement_tax_credit_usd
+        cumulative_liabilities = expected_heir_buyout_demand_usd
+
+        for year in range(1, horizon_years + 1):
+            cumulative_rev += annual_unbundled_cashflow_usd * ((1.03) ** (year - 1))
+            cumulative_liabilities += (annual_property_tax_usd + annual_maintenance_usd) * ((1.025) ** (year - 1))
+
+        # Estimate generational probate/transfer friction (approx 4% every 25 years if unshielded)
+        generational_cycles = max(1, horizon_years // 25)
+        transfer_friction = (appraised_land_value_usd * 0.04) * generational_cycles
+        cumulative_liabilities += transfer_friction
+
+        net_surplus = round(cumulative_rev - cumulative_liabilities, 2)
+        strategies: List[str] = []
+
+        if upfront_easement_tax_credit_usd > 0:
+            strategies.append("Apply IRC Section 170(h) Conservation Easement deduction to offset federal/state tax liability.")
+        if appraised_land_value_usd >= 500000:
+            strategies.append("Evaluate Georgia Conservation Use Valuation Assessment (CUVA) for 10-year property tax reduction.")
+        if expected_heir_buyout_demand_usd > 0:
+            strategies.append("Fund internal LLC buyout reserve using first 3 years of botanical & ecosystem credit yields.")
+        if net_surplus < 0:
+            strategies.append("DEFICIT ALERT: Add corridor right-of-way lease or USDA Value-Added Producer Grant to close liquidity gap.")
+
+        return SuccessionStressResult(
+            parcel_id=parcel_id,
+            horizon_years=horizon_years,
+            projected_cumulative_revenue_usd=round(cumulative_rev, 2),
+            projected_cumulative_liabilities_usd=round(cumulative_liabilities, 2),
+            net_fifty_year_surplus_usd=net_surplus,
+            is_self_funding=net_surplus >= 0,
+            recommended_cpa_strategies=strategies,
+ )
