@@ -1,0 +1,75 @@
+profile_id: transit_mobility
+description: Multi-modal spatial hazard and cascading loss detection for Auto, Marine, and Aviation
+default_risk_ceiling: 0.75
+
+base_metrics:
+  corridor_congestion_index:
+    max_reference: 1.0
+    weight: 0.35
+  environmental_severity_index:
+    max_reference: 1.0
+    weight: 0.35
+
+impact_rules:
+  - code: AUTO_SUBSURFACE_WASHOUT
+    applies_to: [auto, commercial_fleet]
+    issue: Elevated risk of culvert collapse or sub-surface roadbed washout
+    severity_weight: 0.25
+    recommended_action: Reroute corridor transit; flag undercarriage and suspension inspection
+    conditions:
+      - field: rainfall_24h_inches
+        op: ">"
+        value: 3.0
+      - field: soil_saturation_pct
+        op: ">"
+        value: 85.0
+
+  - code: AUTO_SURFACE_CONTAMINATION
+    applies_to: [auto, commercial_fleet]
+    issue: Agricultural silt or chemical runoff reducing tire friction coefficient
+    severity_weight: 0.15
+    recommended_action: Apply wet-braking distance multiplier to corridor risk score
+    conditions:
+      - field: ag_runoff_alert
+        op: "=="
+        value: true
+
+  - code: MARINE_SUBMERGED_DEBRIS
+    applies_to: [marine, riverine_vessel]
+    issue: Post-storm timber and debris field migration in riverine or coastal channel
+    severity_weight: 0.28
+    recommended_action: Mandate sonar/low-wake transit advisory; flag prop and hull impact risk
+    conditions:
+      - field: upstream_flood_stage
+        op: "=="
+        value: true
+
+  - code: MARINE_COOLING_INTAKE_FOULING
+    applies_to: [marine, riverine_vessel]
+    issue: Harmful algae bloom bio-fouling and raw-water cooling intake blockage risk
+    severity_weight: 0.16
+    recommended_action: Trigger strainer maintenance alert prior to long-haul dispatch
+    conditions:
+      - field: harmful_algae_bloom
+        op: "=="
+        value: true
+
+  - code: AIR_CONVECTIVE_TURBULENCE
+    applies_to: [aviation, uas_drone]
+    issue: Localized industrial thermal updrafts and particulate visibility degradation
+    severity_weight: 0.24
+    recommended_action: Adjust low-altitude approach floor; inspect turbine intake particulate load
+    conditions:
+      - field: industrial_thermal_plume
+        op: "=="
+        value: true
+
+  - code: AIR_BIRD_STRIKE_CORRIDOR
+    applies_to: [aviation, uas_drone]
+    issue: Peak seasonal avian migration intersecting departure or arrival vector
+    severity_weight: 0.20
+    recommended_action: Issue pre-flight bird-strike telemetry advisory
+    conditions:
+      - field: migratory_flyway_active
+        op: "=="
+        value: true
